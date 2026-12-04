@@ -33,8 +33,8 @@ function cloneState(state: GameState): GameState {
       ? {
           ...state.pendingFloorSelection,
           matchingCards: [...state.pendingFloorSelection.matchingCards],
-          handCapturedIds: [...state.pendingFloorSelection.handCapturedIds],
-          bonusFlippedDuringTurn: [...state.pendingFloorSelection.bonusFlippedDuringTurn],
+          prevBadges: [...state.pendingFloorSelection.prevBadges],
+          capturedSoFar: [...state.pendingFloorSelection.capturedSoFar],
         }
       : null,
     pendingShake: state.pendingShake
@@ -649,11 +649,11 @@ function resolveDeckCardOnly(
         sourceCard: ctx.deckCard,
         matchingCards: matches,
         handCard: ctx.handCard ?? ctx.deckCard,
-        handCapturedIds: captured.map((c) => c.id),
-        handMatchedCount: 0,
-        handLeftOnFloorId: null,
         deckCard: ctx.deckCard,
-        bonusFlippedDuringTurn: [],
+        prevBadges: [...prevBadges],
+        capturedSoFar: captured,
+        stolenSoFar: stolenCount,
+        bannerSoFar: banner,
         wasBomb: ctx.wasBomb,
         wasBombPass: ctx.wasBombPass,
       };
@@ -824,11 +824,11 @@ export function playHandCard(
         sourceCard: card,
         matchingCards: handMatches,
         handCard: card,
-        handCapturedIds: capturedCards.map((c) => c.id),
-        handMatchedCount: 2,
-        handLeftOnFloorId: null,
         deckCard,
-        bonusFlippedDuringTurn: bonusCards,
+        prevBadges: [...prevBadges],
+        capturedSoFar: capturedCards,
+        stolenSoFar: stolenCount,
+        bannerSoFar: banner,
         wasBomb: false,
         wasBombPass: false,
       };
@@ -870,7 +870,8 @@ export function selectFloorCard(state: GameState, targetFloorCardId: string): Ga
   const next = cloneState(state);
   const playerId = next.currentPlayerIndex;
   const player = next.players[playerId];
-  const prevBadges = new Set(calculateScore(player).badges);
+  // Badges from before this turn started, so jokbo completed earlier in the turn is still announced
+  const prevBadges = new Set(pending.prevBadges);
 
   next.phase = 'playing';
   next.pendingFloorSelection = null;
@@ -879,36 +880,26 @@ export function selectFloorCard(state: GameState, targetFloorCardId: string): Ga
   next.floor = next.floor.filter((c) => c.id !== chosen.id);
   const wonNow = [pending.sourceCard, chosen];
   addCardsToCaptured(player, wonNow);
+  const capturedSoFar = [...pending.capturedSoFar, ...wonNow];
 
-  if (pending.stage === 'hand') {
-    const capturedSoFar = [...pending.bonusFlippedDuringTurn, ...wonNow];
-    if (!pending.deckCard) {
-      return concludeTurnAfterResolution(next, playerId, prevBadges, {
-        handCard: pending.handCard,
-        deckCard: null,
-        capturedCards: capturedSoFar,
-        stolenPiCount: 0,
-        highlightBanner: null,
-      });
-    }
+  if (pending.stage === 'hand' && pending.deckCard) {
     return resolveDeckCardOnly(next, playerId, prevBadges, {
       handCard: pending.handCard,
       deckCard: pending.deckCard,
       alreadyCaptured: capturedSoFar,
-      alreadyStolenCount: 0,
-      banner: null,
+      alreadyStolenCount: pending.stolenSoFar,
+      banner: pending.bannerSoFar,
       wasBomb: pending.wasBomb,
       wasBombPass: pending.wasBombPass,
     });
   }
 
-  // stage === 'deck'
   return concludeTurnAfterResolution(next, playerId, prevBadges, {
-    handCard: pending.wasBombPass ? null : pending.handCard,
+    handCard: pending.stage === 'deck' && pending.wasBombPass ? null : pending.handCard,
     deckCard: pending.deckCard,
-    capturedCards: wonNow,
-    stolenPiCount: 0,
-    highlightBanner: pending.wasBomb ? '폭탄!' : null,
+    capturedCards: capturedSoFar,
+    stolenPiCount: pending.stolenSoFar,
+    highlightBanner: pending.bannerSoFar,
   });
 }
 

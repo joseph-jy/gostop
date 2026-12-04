@@ -145,12 +145,13 @@ export interface FloorSelectionPending {
   matchingCards: Card[];
   /** For resuming turn after selection */
   handCard: Card;
-  handCapturedIds: string[];
-  handMatchedCount: number;
-  handLeftOnFloorId: string | null;
   /** Already flipped deck card (if stage === 'deck' or pre-checked) */
   deckCard: Card | null;
-  bonusFlippedDuringTurn: Card[];
+  /** Turn progress carried across the choice so the turn concludes as if uninterrupted */
+  prevBadges: string[];
+  capturedSoFar: Card[];
+  stolenSoFar: number;
+  bannerSoFar: string | null;
   wasBomb: boolean;
   wasBombPass: boolean;
 }

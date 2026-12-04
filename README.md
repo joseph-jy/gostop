@@ -36,7 +36,7 @@ npm run tauri build
 ```
 3. 생성된 설치 파일 위치:
    - `src-tauri/target/release/bundle/nsis/한판 고스톱_1.0.0_x64-setup.exe`
-   - `src-tauri/target/release/bundle/msi/한판 고스톱_1.0.0_x64_en-US.msi`
+   - `src-tauri/target/release/bundle/msi/한판 고스톱_1.0.0_x64_ko-KR.msi`
 
 ### 방법 2: GitHub Actions로 자동 빌드 (macOS에서 개발할 때 추천)
 저장소를 GitHub에 올린 뒤 **Actions → Build Windows Installer → Run workflow**를 실행하면 Windows 설치 파일(`.exe`, `.msi`)이 자동으로 빌드되어 다운로드할 수 있습니다.

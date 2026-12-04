@@ -7,6 +7,7 @@ import {
   playBomb,
   playBonusCardFromHand,
   playHandCard,
+  selectFloorCard,
   setPlayerGukjinMode,
   startNewRound,
 } from './rules';
@@ -335,5 +336,64 @@ describe('Full AI vs AI simulations (stress test)', () => {
     }
 
     expect(wins).toBeGreaterThan(60);
+  });
+});
+
+describe('Floor selection mid-turn', () => {
+  function stateWith(players: PlayerState[], floor: string[], deck: string[]): GameState {
+    return {
+      rules: { ...DEFAULT_RULES_MATGO },
+      difficulty: 'hard',
+      roundNumber: 1,
+      dealerIndex: 0,
+      nagariMultiplier: 1,
+      phase: 'playing',
+      currentPlayerIndex: 0,
+      players,
+      floor: floor.map(getCard),
+      ppukOwners: {},
+      deck: deck.map(getCard),
+      pendingFloorSelection: null,
+      pendingShake: null,
+      events: [],
+      nextEventId: 1,
+      lastTurn: null,
+      roundResult: null,
+      turnCount: 0,
+    };
+  }
+
+  it('keeps jokbo announcement and hand captures when the flipped card needs a choice', () => {
+    const me = emptyPlayer(0);
+    me.hand = ['m03_1', 'm11_2', 'm11_3'].map(getCard);
+    me.captured.tti.push(getCard('m01_1'), getCard('m02_1'));
+    const opp = emptyPlayer(1);
+    opp.hand = ['m05_0', 'm05_1'].map(getCard);
+    // 3월 홍단 matches 3월 피 on floor (completes 홍단); flipped 7월 피 matches two 7월 cards
+    const s = stateWith([me, opp], ['m03_2', 'm07_0', 'm07_1'], ['m07_2', 'm06_0', 'm06_1']);
+
+    const afterPlay = playHandCard(s, 'm03_1');
+    expect(afterPlay.phase).toBe('choose_floor');
+    expect(afterPlay.pendingFloorSelection?.stage).toBe('deck');
+
+    const done = selectFloorCard(afterPlay, 'm07_1');
+    expect(done.events.some((e) => e.type === 'hongdan')).toBe(true);
+    expect(done.lastTurn?.capturedCards.map((c) => c.id).sort()).toEqual(
+      ['m03_1', 'm03_2', 'm07_1', 'm07_2'].sort()
+    );
+  });
+
+  it('keeps the shake banner when the flipped card needs a choice', () => {
+    const me = emptyPlayer(0);
+    me.hand = ['m06_0', 'm06_1', 'm06_2', 'm11_2'].map(getCard);
+    const opp = emptyPlayer(1);
+    opp.hand = ['m05_0', 'm05_1'].map(getCard);
+    // Shake 6월 (none on floor); flipped 3월 홍단 matches two 3월 floor cards
+    const s = stateWith([me, opp], ['m03_0', 'm03_2', 'm12_1'], ['m03_1', 'm12_2', 'm12_3']);
+    const afterPlay = playHandCard(s, 'm06_0', true);
+    expect(afterPlay.pendingFloorSelection?.stage).toBe('deck');
+    const done = selectFloorCard(afterPlay, 'm03_0');
+    expect(done.players[0].shakeCount).toBe(1);
+    expect(done.lastTurn?.highlightBanner).toContain('흔들기');
   });
 });

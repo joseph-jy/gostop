@@ -1,0 +1,25 @@
+[package]
+name = "hanpan-gostop"
+version = "1.0.0"
+description = "아버지를 위한 데스크톱 고스톱 (2인 맞고 & 3인 고스톱)"
+authors = ["Hanpan GoStop"]
+edition = "2021"
+
+[lib]
+name = "hanpan_gostop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

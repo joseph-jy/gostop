@@ -52,7 +52,10 @@ export const CapturedStrip: React.FC<CapturedStripProps> = ({
   ];
 
   return (
-    <div className={`captured-strip ${compact ? 'captured-strip--compact' : ''}`}>
+    <div
+      className={`captured-strip ${compact ? 'captured-strip--compact' : ''}`}
+      data-captured-player={player.id}
+    >
       {groups.map((g) => (
         <div key={g.key} className="captured-group">
           <div className="captured-group-header">

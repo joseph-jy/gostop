@@ -18,6 +18,9 @@ interface HwatuCardProps {
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   className?: string;
+  style?: React.CSSProperties;
+  'data-hand-card-id'?: string;
+  'data-floor-card-id'?: string;
 }
 
 function getRoleBadge(card: Card): { text: string; tone: string } | null {
@@ -31,6 +34,12 @@ function getRoleBadge(card: Card): { text: string; tone: string } | null {
   if (card.ttiType === 'bi') return { text: '비띠', tone: 'badge-chodan' };
   if (card.piValue >= 2) return { text: '쌍피', tone: 'badge-ssangpi' };
   return null;
+}
+
+function getKindFrameClass(card: Card): string {
+  if (card.kind === 'bonus') return 'hwatu-card--bonus';
+  if (card.kind === 'gwang') return 'hwatu-card--gwang';
+  return '';
 }
 
 export const HwatuCard: React.FC<HwatuCardProps> = ({
@@ -47,6 +56,9 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
   onMouseEnter,
   onMouseLeave,
   className = '',
+  style,
+  'data-hand-card-id': dataHandCardId,
+  'data-floor-card-id': dataFloorCardId,
 }) => {
   const interactive = Boolean(onClick);
 
@@ -54,6 +66,7 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
     return (
       <div
         className={`hwatu-card hwatu-card--${size} hwatu-card--back ${className}`}
+        style={style}
         aria-label="뒷면 화투패"
       >
         <div className="hwatu-back-pattern" />
@@ -67,14 +80,17 @@ export const HwatuCard: React.FC<HwatuCardProps> = ({
   return (
     <Tag
       type={interactive ? 'button' : undefined}
+      data-hand-card-id={dataHandCardId}
+      data-floor-card-id={dataFloorCardId}
+      style={style}
       className={[
         'hwatu-card',
         `hwatu-card--${size}`,
+        getKindFrameClass(card),
         interactive ? 'hwatu-card--interactive' : '',
         highlighted ? 'hwatu-card--highlighted' : '',
         matchable ? 'hwatu-card--matchable' : '',
         dimmed ? 'hwatu-card--dimmed' : '',
-        card.kind === 'bonus' ? 'hwatu-card--bonus' : '',
         className,
       ]
         .filter(Boolean)

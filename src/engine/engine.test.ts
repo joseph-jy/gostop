@@ -122,7 +122,7 @@ describe('Scoring & multipliers', () => {
   });
 
   it('applies Go bonuses, 3-Go multiplier, Gwang-bak, Pi-bak, and 3P Go-bak (독박)', () => {
-    const winner = emptyPlayer(0, '아버지');
+    const winner = emptyPlayer(0, '나');
     winner.captured.gwang = [getCard('m01_0'), getCard('m03_0'), getCard('m08_0')]; // 3점
     winner.captured.pi = [
       getCard('m01_2'),

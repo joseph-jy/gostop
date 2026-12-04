@@ -2,7 +2,7 @@
   "name": "hanpan-gostop",
   "private": true,
   "version": "1.0.0",
-  "description": "아버지를 위한 데스크톱 고스톱 (2인 맞고 & 3인 고스톱)",
+  "description": "오프라인 데스크톱 고스톱 (2인 맞고 & 3인 고스톱)",
   "type": "module",
   "scripts": {
     "dev": "vite",

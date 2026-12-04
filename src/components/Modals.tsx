@@ -168,7 +168,7 @@ export const RoundResultModal: React.FC<{
           {isNagari
             ? '나가리! (무승부)'
             : isHumanWin
-              ? '아버지 승리! 🎉'
+              ? '승리! 🎉'
               : `${result.winnerName} 승리`}
         </div>
 

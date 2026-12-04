@@ -435,18 +435,36 @@ body,
   position: relative;
   width: 68px;
   height: 102px;
+  transition: transform 0.14s ease;
+}
+
+.deck-stack--lifting {
+  transform: scale(0.96) translateY(2px);
+}
+
+.deck-shadow-3 {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  opacity: 0.55;
 }
 
 .deck-shadow-2 {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  opacity: 0.7;
+  top: 3.5px;
+  left: 3.5px;
+  opacity: 0.8;
 }
 
 .deck-top-card {
   position: relative;
   z-index: 2;
+  transition: transform 0.15s ease, opacity 0.12s ease;
+}
+
+.deck-stack--lifting .deck-top-card {
+  opacity: 0.45;
+  transform: translateY(2px);
 }
 
 .deck-empty {
@@ -541,6 +559,34 @@ body,
   background: rgba(201, 42, 42, 0.2);
 }
 
+.floor-group--impact {
+  animation: floorGroupSlam 260ms cubic-bezier(0.22, 1.35, 0.36, 1);
+  border-color: #ffe066;
+  background: rgba(255, 224, 102, 0.34);
+  box-shadow: 0 0 28px rgba(255, 224, 102, 0.85);
+}
+
+@keyframes floorGroupSlam {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.13, 0.88) rotate(-2deg);
+  }
+  65% {
+    transform: scale(0.96, 1.05) rotate(1.2deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.card-slot--hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .ppuk-stack-badge {
   position: absolute;
   top: -11px;
@@ -562,7 +608,7 @@ body,
   align-items: center;
 }
 
-/* ==================== HUMAN (FATHER) AREA ==================== */
+/* ==================== HUMAN PLAYER AREA ==================== */
 .human-area {
   background: rgba(6, 26, 17, 0.8);
   border: 2px solid rgba(255, 255, 255, 0.16);
@@ -763,6 +809,18 @@ body,
 
 .captured-card-slot {
   margin-left: -16px;
+  animation: capturedPop 240ms cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+@keyframes capturedPop {
+  from {
+    opacity: 0.3;
+    transform: scale(0.65) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .captured-strip--compact .captured-card-slot {
@@ -807,15 +865,17 @@ body,
 .hwatu-card {
   position: relative;
   border-radius: var(--radius-card);
-  background: var(--crimson);
-  padding: 3px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: linear-gradient(155deg, #e02020 0%, #c41212 65%, #990c0c 100%);
+  padding: 3.5px;
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  border: 1.5px solid #4a0606;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.14s ease;
 }
 
 button.hwatu-card {
@@ -833,36 +893,37 @@ button.hwatu-card {
 .hwatu-card--sm {
   width: 46px;
   height: 69px;
-  padding: 2px;
+  padding: 2.5px;
   border-radius: 5px;
 }
 
 .hwatu-card--md {
   width: 68px;
   height: 102px;
-  padding: 3px;
+  padding: 3.5px;
 }
 
 .hwatu-card--lg {
   width: 82px;
   height: 123px;
-  padding: 3.5px;
+  padding: 4px;
   border-radius: 8px;
 }
 
 .hwatu-card--xl {
   width: 112px;
   height: 168px;
-  padding: 4.5px;
+  padding: 5px;
   border-radius: 10px;
 }
 
 .hwatu-card-inner {
   width: 100%;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 3.5px;
   overflow: hidden;
-  background: #fdf6e7;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.25);
 }
 
 .hwatu-svg {
@@ -872,36 +933,63 @@ button.hwatu-card {
 }
 
 .hwatu-card--back {
-  background: linear-gradient(135deg, #c92a2a 0%, #9b1111 60%, #750c0c 100%);
-  border: 1px solid #4a0707;
+  background: linear-gradient(145deg, #d92323 0%, #9b0f0f 58%, #6d0909 100%);
+  border: 1.5px solid #3f0505;
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 200, 180, 0.3);
 }
 
 .hwatu-back-pattern {
   width: 100%;
   height: 100%;
-  border-radius: 3px;
-  border: 1.5px solid rgba(255, 224, 150, 0.35);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-  background-size: 6px 6px;
+  border-radius: 3.5px;
+  border: 1.5px solid rgba(255, 224, 150, 0.42);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 224, 150, 0.22) 0%, transparent 55%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.1) 0px,
+      rgba(0, 0, 0, 0.1) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+}
+
+.hwatu-card--gwang {
+  background: linear-gradient(155deg, #f59f00 0%, #d9261c 45%, #a81010 100%);
+  border-color: #7c2d12;
 }
 
 .hwatu-card--bonus {
-  background: linear-gradient(135deg, #ffe066, #d97706);
+  background: linear-gradient(135deg, #ffe066 0%, #f59f00 55%, #c2410c 100%);
+  border-color: #7c2d12;
 }
 
 .hwatu-card--interactive:hover {
-  transform: translateY(-12px) scale(1.04);
-  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.55);
+  transform: translateY(-14px) scale(1.06);
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.58);
   z-index: 20;
 }
 
+.hwatu-card--interactive:active {
+  transform: translateY(-6px) scale(0.98);
+}
+
 .hwatu-card--matchable {
-  transform: translateY(-5px);
-  box-shadow: 0 0 0 2.5px #ffe066, 0 8px 18px rgba(0, 0, 0, 0.5);
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 2.5px #ffe066, 0 10px 20px rgba(0, 0, 0, 0.52);
 }
 
 .hwatu-card--highlighted {
-  box-shadow: 0 0 0 3px #ffe066, 0 0 18px rgba(255, 224, 102, 0.8);
+  box-shadow: 0 0 0 3px #ffe066, 0 0 20px rgba(255, 224, 102, 0.85);
 }
 
 .hwatu-card--dimmed {
@@ -912,62 +1000,64 @@ button.hwatu-card {
   position: absolute;
   top: 4px;
   left: 4px;
-  background: rgba(17, 24, 39, 0.84);
+  background: rgba(17, 17, 17, 0.82);
   color: #fff;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 4px;
-  line-height: 1.2;
+  line-height: 1.15;
   pointer-events: none;
+  backdrop-filter: blur(2px);
 }
 
 .hwatu-card--lg .hwatu-month-pill,
 .hwatu-card--xl .hwatu-month-pill {
-  font-size: 11px;
-  padding: 1px 5px;
+  font-size: 10.5px;
+  padding: 1.5px 5px;
 }
 
 .hwatu-role-pill {
   position: absolute;
   bottom: 4px;
   right: 4px;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 900;
   padding: 1px 4px;
   border-radius: 4px;
   color: #fff;
-  line-height: 1.2;
+  line-height: 1.15;
   pointer-events: none;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .hwatu-card--lg .hwatu-role-pill,
 .hwatu-card--xl .hwatu-role-pill {
-  font-size: 11px;
-  padding: 1px 5px;
+  font-size: 10.5px;
+  padding: 1.5px 5px;
 }
 
 .badge-gwang {
-  background: #c92a2a;
+  background: #d97706;
+  color: #fffbeb;
 }
 .badge-godori {
-  background: #2b8a3e;
+  background: #e11d48;
 }
 .badge-hongdan {
-  background: #e03131;
+  background: #dc2626;
 }
 .badge-cheongdan {
   background: #1d4ed8;
 }
 .badge-chodan {
-  background: #b45309;
+  background: #0f766e;
 }
 .badge-gukjin {
   background: #7c3aed;
 }
 .badge-ssangpi {
-  background: #d97706;
+  background: #b45309;
 }
 .badge-bonus {
   background: #9a3412;
@@ -995,6 +1085,427 @@ button.hwatu-card {
   background: #d97706;
 }
 
+/* ==================== HANGAME-STYLE TURN ANIMATIONS ==================== */
+.felt-table--shake {
+  animation: tableShakeNormal 210ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.felt-table--shake-heavy {
+  animation: tableShakeHeavy 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes tableShakeNormal {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-3px, 2.5px, 0); }
+  45% { transform: translate3d(3px, -2px, 0); }
+  70% { transform: translate3d(-1.5px, 1px, 0); }
+}
+
+@keyframes tableShakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-7px, 5px, 0); }
+  32% { transform: translate3d(7px, -4px, 0); }
+  48% { transform: translate3d(-5px, -3px, 0); }
+  66% { transform: translate3d(4px, 3px, 0); }
+  82% { transform: translate3d(-2px, 1px, 0); }
+}
+
+.turn-anim-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 55;
+  overflow: visible;
+}
+
+.anim-card-wrap {
+  position: absolute;
+  margin-left: -34px;
+  margin-top: -51px;
+  will-change: transform, opacity;
+  animation-fill-mode: forwards;
+  animation-delay: var(--anim-delay, 0ms);
+}
+
+.anim-card--throw-match {
+  animation: cardThrowMatch var(--anim-dur, 210ms) cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.anim-card--throw-bomb {
+  animation: cardThrowBomb var(--anim-dur, 230ms) cubic-bezier(0.18, 0.9, 0.22, 1) forwards;
+}
+
+.anim-card--throw-soft {
+  animation: cardThrowSoft var(--anim-dur, 200ms) cubic-bezier(0.22, 0.8, 0.35, 1) forwards;
+}
+
+.anim-card--sweep {
+  animation: cardCaptureSweep var(--anim-dur, 230ms) cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+@keyframes cardThrowMatch {
+  0% {
+    transform: translate3d(var(--from-dx), var(--from-dy), 0) scale(0.95) rotate(-14deg);
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.4));
+  }
+  52% {
+    transform: translate3d(var(--mid-dx), var(--mid-dy), 0) scale(1.28) rotate(-4deg);
+    filter: drop-shadow(0 24px 26px rgba(0, 0, 0, 0.52));
+  }
+  82% {
+    transform: translate3d(0, 0, 0) scale(1.12, 0.84) rotate(var(--tilt));
+    filter: drop-shadow(0 3px 10px rgba(255, 224, 102, 0.95));
+  }
+  92% {
+    transform: translate3d(0, -3px, 0) scale(0.96, 1.05) rotate(var(--tilt));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.02) rotate(var(--tilt));
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  }
+}
+
+@keyframes cardThrowBomb {
+  0% {
+    transform: translate3d(var(--from-dx), var(--from-dy), 0) scale(0.92) rotate(-22deg);
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  }
+  50% {
+    transform: translate3d(var(--mid-dx), calc(var(--mid-dy) - 18px), 0) scale(1.42) rotate(6deg);
+    filter: drop-shadow(0 30px 32px rgba(0, 0, 0, 0.6));
+  }
+  80% {
+    transform: translate3d(0, 0, 0) scale(1.22, 0.78) rotate(var(--tilt));
+    filter: drop-shadow(0 4px 18px rgba(255, 190, 50, 1));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.04) rotate(var(--tilt));
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@keyframes cardThrowSoft {
+  0% {
+    transform: translate3d(var(--from-dx), var(--from-dy), 0) scale(0.95) rotate(-8deg);
+  }
+  55% {
+    transform: translate3d(var(--mid-dx), var(--mid-dy), 0) scale(1.14) rotate(-2deg);
+    filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.46));
+  }
+  88% {
+    transform: translate3d(0, 1px, 0) scale(0.97, 0.94) rotate(var(--tilt));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(var(--tilt));
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.42));
+  }
+}
+
+@keyframes cardCaptureSweep {
+  0% {
+    transform: translate3d(var(--from-dx), var(--from-dy), 0) scale(1.04) rotate(var(--tilt));
+    opacity: 1;
+  }
+  28% {
+    transform: translate3d(
+        calc(var(--from-dx) * 0.78),
+        calc(var(--from-dy) * 0.78 - 18px),
+        0
+      )
+      scale(1.1)
+      rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.42) rotate(calc(var(--tilt) * -1));
+    opacity: 0.15;
+  }
+}
+
+/* True 3D Deck Flip Stage */
+.deck-flip-stage {
+  position: absolute;
+  width: 68px;
+  height: 102px;
+  margin-left: -34px;
+  margin-top: -51px;
+  perspective: 900px;
+  z-index: 75;
+}
+
+.deck-flip-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: deckCardFlip3D var(--flip-dur, 270ms) cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.deck-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.deck-flip-face--back {
+  transform: rotateY(0deg);
+}
+
+.deck-flip-face--front {
+  transform: rotateY(180deg);
+}
+
+@keyframes deckCardFlip3D {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateZ(0deg);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  }
+  32% {
+    transform: translate3d(4px, -28px, 45px) scale(1.26) rotateY(72deg) rotateZ(-6deg);
+    filter: drop-shadow(0 22px 24px rgba(0, 0, 0, 0.55));
+  }
+  74% {
+    transform: translate3d(0, -30px, 60px) scale(1.36) rotateY(194deg) rotateZ(3deg);
+    filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.6));
+  }
+  100% {
+    transform: translate3d(0, -20px, 40px) scale(1.26) rotateY(180deg) rotateZ(0deg);
+    filter: drop-shadow(0 18px 22px rgba(255, 224, 102, 0.45));
+  }
+}
+
+/* Hangame-style Impact Burst VFX ("탁!", "짝!", "쪽!!", "폭탄!!") */
+.impact-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 82;
+  pointer-events: none;
+}
+
+.impact-flash {
+  position: absolute;
+  left: -58px;
+  top: -58px;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 240, 0.95) 0%,
+    rgba(255, 224, 102, 0.68) 42%,
+    rgba(255, 169, 77, 0) 72%
+  );
+  animation: impactFlashAnim 340ms ease-out forwards;
+}
+
+.impact-burst--heavy .impact-flash {
+  left: -82px;
+  top: -82px;
+  width: 164px;
+  height: 164px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 212, 59, 0.85) 38%,
+    rgba(240, 62, 62, 0.32) 62%,
+    rgba(240, 62, 62, 0) 76%
+  );
+}
+
+.impact-burst--ppuk .impact-flash {
+  background: radial-gradient(
+    circle,
+    rgba(255, 220, 220, 0.8) 0%,
+    rgba(200, 180, 160, 0.45) 45%,
+    rgba(100, 100, 100, 0) 72%
+  );
+}
+
+@keyframes impactFlashAnim {
+  0% {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.15);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.impact-ring {
+  position: absolute;
+  left: -54px;
+  top: -54px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 5px solid #fff3bf;
+  box-shadow: 0 0 18px rgba(255, 212, 59, 0.9);
+  animation: impactRingAnim 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.impact-ring--outer {
+  border-color: #ff6b6b;
+  border-width: 4px;
+  animation-delay: 55ms;
+  animation-duration: 460ms;
+}
+
+.impact-burst--ppuk .impact-ring {
+  border-color: #ffa8a8;
+  box-shadow: 0 0 12px rgba(224, 49, 49, 0.65);
+}
+
+@keyframes impactRingAnim {
+  0% {
+    transform: scale(0.25);
+    opacity: 1;
+    border-width: 7px;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+.impact-sparks {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.impact-spark-ray {
+  position: absolute;
+  left: -2.5px;
+  top: -26px;
+  width: 5px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff9db 0%, #ffd43b 65%, rgba(255, 146, 43, 0) 100%);
+  transform-origin: 50% 26px;
+  animation: sparkShoot 360ms cubic-bezier(0.15, 0.9, 0.25, 1) forwards;
+}
+
+.impact-burst--heavy .impact-spark-ray {
+  width: 6px;
+  height: 30px;
+  top: -32px;
+  transform-origin: 50% 32px;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe066 55%, #ff6b6b 100%);
+}
+
+@keyframes sparkShoot {
+  0% {
+    transform: rotate(var(--ray-deg)) translateY(-10px) scaleY(0.4);
+    opacity: 1;
+  }
+  55% {
+    transform: rotate(var(--ray-deg)) translateY(-48px) scaleY(1.2);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(var(--ray-deg)) translateY(-74px) scaleY(0.25);
+    opacity: 0;
+  }
+}
+
+.impact-stars {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.impact-star {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  font-size: 16px;
+  color: #fff3bf;
+  text-shadow: 0 0 8px #fcc419;
+  animation: starPop 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--star-delay, 0ms) forwards;
+}
+
+@keyframes starPop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.2) rotate(0deg);
+    opacity: 1;
+  }
+  65% {
+    transform: translate3d(var(--star-x), var(--star-y), 0) scale(1.15) rotate(120deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(var(--star-x) * 1.25), calc(var(--star-y) * 1.25), 0) scale(0.1) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.impact-word {
+  position: absolute;
+  left: 0;
+  top: -18px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #fff9db;
+  -webkit-text-stroke: 2px #7c1908;
+  paint-order: stroke fill;
+  text-shadow:
+    0 4px 0 #7c1908,
+    0 6px 16px rgba(0, 0, 0, 0.72);
+  animation: impactWordPop 580ms cubic-bezier(0.18, 1.45, 0.32, 1) forwards;
+}
+
+.impact-burst--heavy .impact-word {
+  font-size: 2.55rem;
+  color: #ffe066;
+  -webkit-text-stroke: 2.5px #6b0f0f;
+}
+
+.impact-burst--ppuk .impact-word {
+  color: #ffc9c9;
+  -webkit-text-stroke: 2px #491111;
+}
+
+.impact-burst--bonus .impact-word {
+  font-size: 1.85rem;
+  color: #fff3bf;
+  -webkit-text-stroke: 2px #8a3800;
+}
+
+@keyframes impactWordPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.35) rotate(-10deg);
+  }
+  26% {
+    opacity: 1;
+    transform: translate(-50%, -72%) scale(1.24) rotate(4deg);
+  }
+  48% {
+    opacity: 1;
+    transform: translate(-50%, -68%) scale(0.98) rotate(-2deg);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -76%) scale(1.02) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -105%) scale(0.88) rotate(0deg);
+  }
+}
+
 /* ==================== CALLOUT OVERLAY ==================== */
 .callout-overlay {
   position: absolute;
@@ -1003,20 +1514,22 @@ button.hwatu-card {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 40;
+  z-index: 90;
 }
 
 .callout-banner {
-  background: linear-gradient(135deg, #c92a2a 0%, #8f1111 100%);
+  background: linear-gradient(135deg, #d92626 0%, #8f1111 100%);
   border: 4px solid #ffe066;
   color: #fff9db;
-  font-size: 2.6rem;
+  font-size: 2.65rem;
   font-weight: 900;
-  padding: 16px 42px;
-  border-radius: 20px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  padding: 16px 44px;
+  border-radius: 22px;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    0 0 36px rgba(255, 224, 102, 0.45);
   text-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
-  animation: calloutPop 0.25s cubic-bezier(0.2, 1.3, 0.4, 1);
+  animation: calloutPop 0.28s cubic-bezier(0.18, 1.45, 0.35, 1);
 }
 
 @keyframes calloutPop {

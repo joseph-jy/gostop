@@ -131,8 +131,8 @@ function createInitialPlayers(
 ): PlayerState[] {
   const names =
     rules.mode === 'matgo'
-      ? ['아버지', '김 기사 AI']
-      : ['아버지', '김 기사 AI', '박 여사 AI'];
+      ? ['나', '김 기사 AI']
+      : ['나', '김 기사 AI', '박 여사 AI'];
 
   return names.map((name, idx) => ({
     id: idx,

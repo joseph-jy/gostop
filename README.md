@@ -44,3 +44,11 @@ npm run tauri build
 3. 생성된 설치 파일 위치:
    - macOS: `src-tauri/target/release/bundle/dmg/한판 고스톱_1.0.0_*.dmg`
    - Windows: `src-tauri/target/release/bundle/nsis/한판 고스톱_1.0.0_x64-setup.exe`, `src-tauri/target/release/bundle/msi/한판 고스톱_1.0.0_x64_ko-KR.msi`
+
+## 성능 측정 & Rust 이전 메모
+
+- `npm run bench` — 엔진 핫패스 벤치마크 (`src/engine/engine.bench.ts`)
+- 현재(v1.0.1) 측정치: AI 1회 판단 ≈ 3µs, AI끼리 한 판 전체 ≈ 0.1ms. Tauri `invoke` 경계 비용(약 0.1~1ms)보다 훨씬 작으므로 **게임 로직은 TypeScript로 유지**하고 Rust(`src-tauri`)는 데스크톱 셸 역할만 합니다.
+- **TODO (AI 개선 시점):** 게임 AI를 몬테카를로 탐색(MCTS 등 대량 시뮬레이션 기반)으로 바꾸게 되면 Rust 이전을 검토합니다.
+  - 기준: `npm run bench`에서 AI 1회 판단이 수십 ms 이상으로 늘어날 때
+  - 방법: 탐색 루프 전체를 Tauri 커맨드 하나(`decide_ai_move`)로 옮겨 경계를 한 번만 넘도록 하고, 같은 시드로 TS 구현과 결과가 일치하는지 검증한 뒤, 벤치마크로 실제 이득이 확인될 때만 전환합니다. (참고: [fast-anything](https://github.com/EL4CTEO/fast-anything) — "느린 5%만 Rust로")

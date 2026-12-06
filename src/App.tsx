@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine } from './audio/soundEngine';
 import { CapturedStrip } from './components/CapturedStrip';
+import { DeckStack } from './components/DeckStack';
 import { HwatuCard } from './components/HwatuCard';
 import {
   FloorSelectModal,
@@ -65,6 +66,37 @@ interface Point {
   y: number;
 }
 
+type FloorSlotId =
+  | 'L2T'
+  | 'L1T'
+  | 'L0T'
+  | 'L2B'
+  | 'L1B'
+  | 'L0B'
+  | 'R0T'
+  | 'R1T'
+  | 'R2T'
+  | 'R0B'
+  | 'R1B'
+  | 'R2B';
+
+const LEFT_WING_SLOTS: FloorSlotId[] = ['L2T', 'L1T', 'L0T', 'L2B', 'L1B', 'L0B'];
+const RIGHT_WING_SLOTS: FloorSlotId[] = ['R0T', 'R1T', 'R2T', 'R0B', 'R1B', 'R2B'];
+const SLOT_FILL_ORDER: FloorSlotId[] = [
+  'L0T',
+  'R0T',
+  'L0B',
+  'R0B',
+  'L1T',
+  'R1T',
+  'L1B',
+  'R1B',
+  'L2T',
+  'R2T',
+  'L2B',
+  'R2B',
+];
+
 export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [stats, setStats] = useState<PlayerStats>(() => loadStats());
@@ -85,8 +117,11 @@ export const App: React.FC = () => {
   const [impactFloorMonth, setImpactFloorMonth] = useState<number | null>(null);
   const [tableShake, setTableShake] = useState<'none' | 'normal' | 'heavy'>('none');
   const [deckLifting, setDeckLifting] = useState(false);
+  const [deckConsumedPreview, setDeckConsumedPreview] = useState(0);
 
   const tableRef = useRef<HTMLElement | null>(null);
+  const slotMapRef = useRef<Map<number, FloorSlotId>>(new Map());
+  const slotRoundKeyRef = useRef<string>('');
   const animSessionRef = useRef<number>(0);
   const animUidRef = useRef<number>(1);
   const lastEventIdRef = useRef<number>(0);
@@ -107,6 +142,7 @@ export const App: React.FC = () => {
     setImpactFloorMonth(null);
     setTableShake('none');
     setDeckLifting(false);
+    setDeckConsumedPreview(0);
   }, []);
 
   useEffect(() => {
@@ -176,7 +212,10 @@ export const App: React.FC = () => {
   }, []);
 
   const getDeckPos = useCallback((): Point => {
-    return getRelCenter('[data-deck-stack]') ?? { x: 110, y: 260 };
+    return (
+      getRelCenter('[data-deck-top]') ??
+      getRelCenter('[data-deck-stack]') ?? { x: 480, y: 240 }
+    );
   }, [getRelCenter]);
 
   const getFloorMonthPos = useCallback(
@@ -190,25 +229,31 @@ export const App: React.FC = () => {
     (slotIndex = 0): Point => {
       const table = tableRef.current;
       if (!table) return { x: 460 + slotIndex * 84, y: 260 };
+
+      const emptySlotCenters: Point[] = [];
+      for (const slotId of SLOT_FILL_ORDER) {
+        const el = table.querySelector(`[data-floor-slot="${slotId}"][data-floor-slot-empty="true"]`);
+        if (el) {
+          const tRect = table.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          emptySlotCenters.push({
+            x: r.left - tRect.left + r.width / 2,
+            y: r.top - tRect.top + r.height / 2,
+          });
+        }
+      }
+      if (emptySlotCenters.length > 0) {
+        return emptySlotCenters[Math.min(slotIndex, emptySlotCenters.length - 1)];
+      }
+
       const floorArea = table.querySelector('[data-floor-area]');
       if (!floorArea) return { x: 460 + slotIndex * 84, y: 260 };
       const tRect = table.getBoundingClientRect();
       const fRect = floorArea.getBoundingClientRect();
-      const groups = floorArea.querySelectorAll('[data-floor-month]');
-      if (groups.length === 0) {
-        return {
-          x: fRect.left - tRect.left + fRect.width / 2 + slotIndex * 82 - 20,
-          y: fRect.top - tRect.top + fRect.height / 2,
-        };
-      }
-      const lastRect = groups[groups.length - 1].getBoundingClientRect();
-      let x = lastRect.right - tRect.left + 48 + slotIndex * 78;
-      let y = lastRect.top - tRect.top + lastRect.height / 2;
-      if (x > fRect.right - tRect.left - 44) {
-        x = fRect.left - tRect.left + fRect.width * (0.35 + slotIndex * 0.25);
-        y = Math.min(fRect.bottom - tRect.top - 58, y + 66);
-      }
-      return { x, y };
+      return {
+        x: fRect.left - tRect.left + fRect.width / 2 + (slotIndex % 2 === 0 ? -120 : 120),
+        y: fRect.top - tRect.top + fRect.height / 2,
+      };
     },
     []
   );
@@ -323,15 +368,19 @@ export const App: React.FC = () => {
           (c) => !prevHandIds.has(c.id)
         );
         if (drawnReplacement) {
+          const liveDeckPos = getDeckPos();
           setDeckLifting(true);
+          if (prevState.deck.length > finalState.deck.length) {
+            setDeckConsumedPreview(1);
+          }
           soundEngine.playFlip();
           const fDur = 210 * scale;
           setFlyingCards([
             {
               key: nextUid(),
               card: drawnReplacement,
-              fromX: deckPos.x,
-              fromY: deckPos.y,
+              fromX: liveDeckPos.x,
+              fromY: liveDeckPos.y,
               toX: origin.x,
               toY: origin.y,
               durationMs: fDur,
@@ -350,6 +399,7 @@ export const App: React.FC = () => {
 
         setFlyingCards([]);
         setHiddenHandIds(new Set());
+        setDeckConsumedPreview(0);
         setIsAnimating(false);
         setGameState(finalState);
         return;
@@ -461,24 +511,35 @@ export const App: React.FC = () => {
           : [];
 
       // STAGE 2: Bonus sparkle from deck (if any) + 3D Deck Flip!
+      let previewConsumed = 0;
       if (deckBonusCards.length > 0) {
         for (const bCard of deckBonusCards) {
+          const liveDeckPos = getDeckPos();
+          if (previewConsumed < consumedDeckCount) {
+            previewConsumed += 1;
+            setDeckConsumedPreview(previewConsumed);
+          }
           soundEngine.playSpecial();
-          spawnBurst(deckPos.x, deckPos.y - 12, `보너스 +${bCard.piValue}피!`, 'bonus');
+          spawnBurst(liveDeckPos.x, liveDeckPos.y - 12, `보너스 +${bCard.piValue}피!`, 'bonus');
           await wait(190 * scale);
           if (!alive()) return;
         }
       }
 
       if (deckCard) {
+        const liveDeckPos = getDeckPos();
         setDeckLifting(true);
+        if (previewConsumed < consumedDeckCount) {
+          previewConsumed += 1;
+          setDeckConsumedPreview(previewConsumed);
+        }
         soundEngine.playFlip();
         const flipDur = 270 * scale;
         setDeckFlip({
           key: nextUid(),
           card: deckCard,
-          x: deckPos.x,
-          y: deckPos.y,
+          x: liveDeckPos.x,
+          y: liveDeckPos.y,
           durationMs: flipDur,
         });
 
@@ -510,8 +571,8 @@ export const App: React.FC = () => {
         const deckOverlay: FlyingCardAnim = {
           key: nextUid(),
           card: deckCard,
-          fromX: deckPos.x,
-          fromY: deckPos.y - 20,
+          fromX: liveDeckPos.x,
+          fromY: liveDeckPos.y - 20,
           toX: deckLanding.x,
           toY: deckLanding.y,
           durationMs: strikeDur,
@@ -605,6 +666,7 @@ export const App: React.FC = () => {
       setHiddenFloorIds(new Set());
       setImpactFloorMonth(null);
       setDeckLifting(false);
+      setDeckConsumedPreview(0);
       setIsAnimating(false);
       setGameState(finalState);
     },
@@ -927,16 +989,67 @@ export const App: React.FC = () => {
   };
 
   // Group floor cards by month for super clean visual stacking
-  const floorGroups = useMemo(() => {
-    if (!gameState) return [];
+  const floorGroupMap = useMemo(() => {
     const map = new Map<number, Card[]>();
+    if (!gameState) return map;
     for (const c of gameState.floor) {
       const list = map.get(c.month) ?? [];
       list.push(c);
       map.set(c.month, list);
     }
-    return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
+    return map;
   }, [gameState]);
+
+  const floorGroups = useMemo(() => {
+    return Array.from(floorGroupMap.entries()).sort((a, b) => a[0] - b[0]);
+  }, [floorGroupMap]);
+
+  const roundSlotKey = gameState
+    ? `${gameState.rules.mode}-${gameState.roundNumber}`
+    : '';
+
+  // Keep each floor month pinned to a stable Matgo slot around the center deck
+  const floorSlotAssignments = useMemo(() => {
+    const nextMap = new Map<number, FloorSlotId>();
+    if (!gameState) return nextMap;
+
+    const baseMap =
+      slotRoundKeyRef.current === roundSlotKey
+        ? slotMapRef.current
+        : new Map<number, FloorSlotId>();
+
+    const usedSlots = new Set<FloorSlotId>();
+    for (const [month, slotId] of baseMap.entries()) {
+      if (floorGroupMap.has(month)) {
+        nextMap.set(month, slotId);
+        usedSlots.add(slotId);
+      }
+    }
+
+    for (const [month] of floorGroups) {
+      if (nextMap.has(month)) continue;
+      const openSlot = SLOT_FILL_ORDER.find((slot) => !usedSlots.has(slot));
+      if (openSlot) {
+        nextMap.set(month, openSlot);
+        usedSlots.add(openSlot);
+      }
+    }
+
+    return nextMap;
+  }, [gameState, roundSlotKey, floorGroupMap, floorGroups]);
+
+  useEffect(() => {
+    slotMapRef.current = floorSlotAssignments;
+    slotRoundKeyRef.current = roundSlotKey;
+  }, [floorSlotAssignments, roundSlotKey]);
+
+  const slotToMonth = useMemo(() => {
+    const rev = new Map<FloorSlotId, number>();
+    for (const [month, slotId] of floorSlotAssignments.entries()) {
+      rev.set(slotId, month);
+    }
+    return rev;
+  }, [floorSlotAssignments]);
 
   const floorMonthSet = useMemo(() => {
     if (!gameState) return new Set<number>();
@@ -1067,6 +1180,66 @@ export const App: React.FC = () => {
   const canHumanAct = !isAnimating && isHumanTurnVisual;
   const availableBombs = canHumanAct ? getAvailableBombMonths(gameState, 0) : [];
   const activePlayer = gameState.players[gameState.currentPlayerIndex];
+  const visibleDeckCount = Math.max(0, gameState.deck.length - deckConsumedPreview);
+
+  const renderFloorSlot = (slotId: FloorSlotId) => {
+    const month = slotToMonth.get(slotId);
+    const cards = month !== undefined ? floorGroupMap.get(month) : undefined;
+    if (month === undefined || !cards || cards.length === 0) {
+      return (
+        <div
+          key={slotId}
+          className="floor-slot floor-slot--empty"
+          data-floor-slot={slotId}
+          data-floor-slot-empty="true"
+        />
+      );
+    }
+
+    const isHighlighted = hoveredMonth === month;
+    const isPpukStack = cards.length === 3;
+    const isImpacted = impactFloorMonth === month;
+
+    return (
+      <div key={slotId} className="floor-slot" data-floor-slot={slotId}>
+        <div
+          data-floor-month={month}
+          className={[
+            'floor-group',
+            isHighlighted ? 'floor-group--highlighted' : '',
+            isPpukStack ? 'floor-group--ppuk' : '',
+            isImpacted ? 'floor-group--impact' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {isPpukStack && <span className="ppuk-stack-badge">뻑! (3장)</span>}
+          <div className="floor-group-cards">
+            {cards.map((card, i) => (
+              <div
+                key={card.id}
+                className={`floor-card-offset ${
+                  hiddenFloorIds.has(card.id) ? 'card-slot--hidden' : ''
+                }`}
+                style={{
+                  marginLeft: i === 0 ? 0 : cards.length >= 3 ? -38 : -28,
+                  zIndex: i + 1,
+                }}
+              >
+                <HwatuCard
+                  card={card}
+                  size="md"
+                  showLabels={settings.showCardLabels}
+                  highlighted={isHighlighted}
+                  data-floor-card-id={card.id}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className={`${rootClass} table-screen`}>
@@ -1206,109 +1379,58 @@ export const App: React.FC = () => {
           })}
         </section>
 
-        {/* CENTER FLOOR + DECK */}
-        <section className="center-board">
-          {/* Deck & Last Action Column */}
-          <div className="deck-column">
-            <div className="deck-stack-box">
-              <div
-                className={`deck-stack ${deckLifting ? 'deck-stack--lifting' : ''}`}
-                data-deck-stack
-              >
-                {gameState.deck.length > 0 ? (
-                  <>
-                    <HwatuCard faceDown size="md" className="deck-shadow-3" />
-                    <HwatuCard faceDown size="md" className="deck-shadow-2" />
-                    <HwatuCard faceDown size="md" className="deck-top-card" />
-                  </>
-                ) : (
-                  <div className="deck-empty">패 없음</div>
-                )}
-              </div>
-              <div className="deck-count-label">남은 패 {gameState.deck.length}장</div>
+        {/* CENTER FLOOR + MATGO-STYLE CENTER DECK */}
+        <section className="center-board" data-floor-area>
+          <div className="matgo-field">
+            {/* Left Floor Wing (slots hug the center deck) */}
+            <div className="floor-wing floor-wing--left">
+              {LEFT_WING_SLOTS.map(renderFloorSlot)}
             </div>
 
-            {gameState.lastTurn && (gameState.lastTurn.handCard || gameState.lastTurn.deckCard) && (
-              <div className="last-turn-box">
-                <div className="last-turn-title">
-                  {gameState.players[gameState.lastTurn.playerId].name} 최근 패
-                </div>
-                <div className="last-turn-cards">
-                  {gameState.lastTurn.handCard && (
-                    <div className="last-turn-item">
-                      <HwatuCard
-                        card={gameState.lastTurn.handCard}
-                        size="sm"
-                        showLabels={settings.showCardLabels}
-                      />
-                      <span>낸 패</span>
-                    </div>
-                  )}
-                  {gameState.lastTurn.deckCard && (
-                    <div className="last-turn-item">
-                      <HwatuCard
-                        card={gameState.lastTurn.deckCard}
-                        size="sm"
-                        showLabels={settings.showCardLabels}
-                      />
-                      <span>뒤집은 패</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            {/* Dead-Center 3D Stacked Deck */}
+            <div className="center-deck-hub">
+              <DeckStack count={visibleDeckCount} lifting={deckLifting} />
+              {floorGroups.length === 0 && (
+                <div className="floor-empty-notice">바닥이 비었습니다!</div>
+              )}
+            </div>
+
+            {/* Right Floor Wing (slots radiate outward from the center deck) */}
+            <div className="floor-wing floor-wing--right">
+              {RIGHT_WING_SLOTS.map(renderFloorSlot)}
+            </div>
           </div>
 
-          {/* Floor Cards Grouped By Month */}
-          <div className="floor-area" data-floor-area>
-            {floorGroups.length === 0 ? (
-              <div className="floor-empty-notice">바닥이 비었습니다!</div>
-            ) : (
-              floorGroups.map(([month, cards]) => {
-                const isHighlighted = hoveredMonth === month;
-                const isPpukStack = cards.length === 3;
-                const isImpacted = impactFloorMonth === month;
-                return (
-                  <div
-                    key={month}
-                    data-floor-month={month}
-                    className={[
-                      'floor-group',
-                      isHighlighted ? 'floor-group--highlighted' : '',
-                      isPpukStack ? 'floor-group--ppuk' : '',
-                      isImpacted ? 'floor-group--impact' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    {isPpukStack && <span className="ppuk-stack-badge">뻑! (3장)</span>}
-                    <div className="floor-group-cards">
-                      {cards.map((card, i) => (
-                        <div
-                          key={card.id}
-                          className={`floor-card-offset ${
-                            hiddenFloorIds.has(card.id) ? 'card-slot--hidden' : ''
-                          }`}
-                          style={{
-                            marginLeft: i === 0 ? 0 : cards.length >= 3 ? -34 : -24,
-                            zIndex: i + 1,
-                          }}
-                        >
-                          <HwatuCard
-                            card={card}
-                            size="md"
-                            showLabels={settings.showCardLabels}
-                            highlighted={isHighlighted}
-                            data-floor-card-id={card.id}
-                          />
-                        </div>
-                      ))}
-                    </div>
+          {/* Compact Last Turn History Corner Card */}
+          {gameState.lastTurn && (gameState.lastTurn.handCard || gameState.lastTurn.deckCard) && (
+            <div className="last-turn-box">
+              <div className="last-turn-title">
+                {gameState.players[gameState.lastTurn.playerId].name} 최근 패
+              </div>
+              <div className="last-turn-cards">
+                {gameState.lastTurn.handCard && (
+                  <div className="last-turn-item">
+                    <HwatuCard
+                      card={gameState.lastTurn.handCard}
+                      size="sm"
+                      showLabels={settings.showCardLabels}
+                    />
+                    <span>낸 패</span>
                   </div>
-                );
-              })
-            )}
-          </div>
+                )}
+                {gameState.lastTurn.deckCard && (
+                  <div className="last-turn-item">
+                    <HwatuCard
+                      card={gameState.lastTurn.deckCard}
+                      size="sm"
+                      showLabels={settings.showCardLabels}
+                    />
+                    <span>뒤집은 패</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* HUMAN PLAYER AREA */}

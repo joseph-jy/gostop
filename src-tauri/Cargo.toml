@@ -1,6 +1,6 @@
 [package]
 name = "hanpan-gostop"
-version = "1.0.0"
+version = "1.0.1"
 description = "오프라인 데스크톱 고스톱 (2인 맞고 & 3인 고스톱)"
 authors = ["Hanpan GoStop"]
 edition = "2021"
